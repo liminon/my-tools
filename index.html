@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="退出">
+<title>逐渐退出</title>
+<style>
+  :root{
+    --bg:#12100f;
+    --bg2:#1b1816;
+    --card:#211d1a;
+    --card2:#2a2420;
+    --ink:#efe7df;
+    --ink-soft:#b8aca0;
+    --ink-faint:#7a6f64;
+    --line:#352e28;
+    --warm:#c99a63;
+    --warm-deep:#a97a45;
+    --melt:#8fae86;
+    --restless:#c58a7a;
+    --accent:#d8b483;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(130% 100% at 50% 0%, #1d1917 0%, var(--bg) 70%);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    min-height:100vh;
+    padding:22px 16px calc(40px + env(safe-area-inset-bottom)) 16px;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+  }
+  .wrap{max-width:460px;margin:0 auto;}
+
+  header{text-align:center;margin-bottom:6px;}
+  h1{font-size:20px;font-weight:600;letter-spacing:4px;margin:0;color:var(--ink);}
+  .date{font-size:13px;color:var(--ink-faint);margin-top:6px;letter-spacing:1px;}
+
+  .hint{
+    font-size:12.5px;color:var(--ink-faint);text-align:center;
+    margin:14px 8px 22px;line-height:1.7;
+  }
+
+  .section-label{
+    font-size:12px;color:var(--ink-faint);letter-spacing:2px;
+    margin:26px 4px 12px;display:flex;align-items:center;gap:10px;
+  }
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  /* 当下点：大按钮 */
+  .taps{display:flex;flex-direction:column;gap:11px;}
+  .tap{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;cursor:pointer;transition:background .15s,border-color .15s;
+    position:relative;overflow:hidden;
+  }
+  .tap:active{background:var(--card2);}
+  .tap.done{border-color:var(--warm-deep);background:linear-gradient(180deg,#241f1a,#201b17);}
+  .tap-label{font-size:16px;color:var(--ink);font-weight:500;}
+  .tap.done .tap-label{color:var(--accent);}
+  .tap-right{display:flex;align-items:center;gap:12px;}
+  .tap-time{font-size:17px;color:var(--ink-faint);font-variant-numeric:tabular-nums;min-width:52px;text-align:right;letter-spacing:1px;}
+  .tap.done .tap-time{color:var(--ink);font-weight:600;}
+  .tap-sub{font-size:11px;color:var(--ink-faint);margin-top:3px;}
+  .tap-time-hint{font-size:12px;color:var(--ink-faint);opacity:.75;}
+  .pill-box{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:180px;}
+  .time-pill{
+    background:var(--card2);border:1px solid var(--warm-deep);border-radius:9px;
+    padding:8px 12px;cursor:pointer;color:var(--ink);
+    font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:1px;
+    font-family:inherit;min-width:74px;text-align:center;
+    -webkit-appearance:none;appearance:none;
+  }
+  .time-pill::-webkit-date-and-time-value{text-align:center;}
+  .firstact-box{
+    background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin:-2px 0 2px;
+  }
+  .firstact-hint{font-size:12px;color:var(--ink-faint);margin-bottom:9px;}
+  .chip.small{padding:6px 11px;font-size:13px;}
+  .firstact-custom{
+    width:100%;margin-top:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:10px;color:var(--ink);font-size:14px;padding:9px 11px;font-family:inherit;
+  }
+  .clear-x{
+    font-size:13px;color:var(--ink-faint);padding:4px 7px;border-radius:8px;
+    border:1px solid var(--line);background:transparent;cursor:pointer;
+  }
+  .clear-x:active{background:var(--card2);}
+
+  .again{
+    font-size:12.5px;color:var(--warm);text-align:center;margin-top:9px;
+    padding:8px;cursor:pointer;
+  }
+  .again:active{opacity:.6;}
+  .add-other{
+    text-align:left;border:1px dashed var(--line);border-radius:12px;
+    margin-top:2px;padding:11px 14px;color:var(--warm);
+  }
+  .add-other:active{background:var(--card);}
+  .other-card{margin-top:2px;}
+
+  .note-inline{font-size:11px;color:var(--ink-faint);margin:2px 4px 0;line-height:1.6;}
+
+  /* 回忆点：轻量选择与输入 */
+  .recall-card{
+    background:var(--bg2);border:1px solid var(--line);border-radius:16px;
+    padding:4px 16px 8px;margin-top:6px;
+  }
+  .field{padding:14px 0;border-bottom:1px solid var(--line);}
+  .field:last-child{border-bottom:none;}
+  .field-label{font-size:14px;color:var(--ink-soft);margin-bottom:10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    border:1px solid var(--line);background:var(--card);color:var(--ink-soft);
+    border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer;
+    transition:all .12s;
+  }
+  .chip:active{transform:scale(.96);}
+  .chip.on{background:var(--warm-deep);border-color:var(--warm);color:#1a1512;font-weight:600;}
+  .time-in{
+    background:var(--card);border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-size:16px;padding:10px 12px;width:100%;
+    font-variant-numeric:tabular-nums;
+  }
+  .time-row{display:flex;gap:10px;}
+  .time-row > div{flex:1;}
+  .mini-label{font-size:11.5px;color:var(--ink-faint);margin-bottom:5px;}
+
+  /* 质地 */
+  .texture{display:flex;gap:10px;margin-top:4px;}
+  .tex{
+    flex:1;text-align:center;border:1px solid var(--line);border-radius:14px;
+    padding:14px 8px;cursor:pointer;background:var(--card);transition:all .14s;
+  }
+  .tex:active{transform:scale(.97);}
+  .tex .emo{font-size:20px;}
+  .tex .txt{font-size:13px;color:var(--ink-soft);margin-top:6px;}
+  .tex.on-melt{background:rgba(143,174,134,.14);border-color:var(--melt);}
+  .tex.on-melt .txt{color:var(--melt);}
+  .tex.on-mid{background:rgba(201,154,99,.14);border-color:var(--warm);}
+  .tex.on-mid .txt{color:var(--warm);}
+  .tex.on-rest{background:rgba(197,138,122,.14);border-color:var(--restless);}
+  .tex.on-rest .txt{color:var(--restless);}
+
+  .free{
+    width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-size:14px;padding:12px;margin-top:4px;resize:none;
+    font-family:inherit;line-height:1.6;
+  }
+
+  /* 底部 */
+  .actions{display:flex;flex-direction:column;gap:12px;margin-top:30px;}
+  .btn{
+    border:none;border-radius:14px;padding:15px;font-size:15px;cursor:pointer;
+    font-family:inherit;font-weight:500;letter-spacing:1px;
+  }
+  .btn-primary{background:var(--warm);color:#1a1512;}
+  .btn-primary:active{background:var(--warm-deep);}
+  .btn-ghost{background:transparent;color:var(--ink-faint);border:1px solid var(--line);}
+  .btn-ghost:active{background:var(--card);}
+
+  .saved-msg{
+    text-align:center;font-size:12.5px;color:var(--melt);margin-top:14px;
+    min-height:18px;transition:opacity .3s;letter-spacing:1px;
+  }
+
+  .footer-note{
+    text-align:center;font-size:11.5px;color:var(--ink-faint);
+    margin-top:30px;line-height:1.8;padding:0 10px;
+  }
+
+  /* 历史 */
+  #history{margin-top:10px;}
+  .hist-row{
+    background:var(--bg2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;margin-bottom:8px;font-size:12.5px;color:var(--ink-soft);
+    line-height:1.7;position:relative;
+  }
+  .hist-date{color:var(--accent);font-weight:600;font-size:13px;}
+  .hist-copy{
+    position:absolute;top:10px;right:10px;font-size:11px;color:var(--ink-faint);
+    border:1px solid var(--line);border-radius:7px;padding:3px 8px;cursor:pointer;background:transparent;
+  }
+  .modal-back{
+    position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:flex-end;justify-content:center;z-index:50;
+  }
+  .modal-back.show{display:flex;}
+  .modal{
+    background:var(--bg2);border-top-left-radius:22px;border-top-right-radius:22px;
+    width:100%;max-width:460px;max-height:82vh;overflow-y:auto;
+    padding:18px 16px calc(28px + env(safe-area-inset-bottom));
+    border:1px solid var(--line);
+  }
+  .modal h2{font-size:16px;margin:4px 0 14px;text-align:center;letter-spacing:2px;color:var(--ink);}
+  .modal-close{text-align:center;margin-top:8px;color:var(--ink-faint);font-size:14px;padding:12px;cursor:pointer;}
+  .empty{text-align:center;color:var(--ink-faint);font-size:13px;padding:30px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>逐 渐 退 出</h1>
+    <div class="date" id="todayLabel"></div>
+  </header>
+
+  <div class="hint">
+    困了，但还不必睡。<br>
+    想起来就戳一下，记下此刻。缺几个、空着，都没关系。
+  </div>
+
+  <!-- 当下点 -->
+  <div class="section-label">今晚 · 当下记</div>
+  <div class="taps" id="taps"></div>
+
+  <!-- 质地 -->
+  <div class="section-label">今晚的质地</div>
+  <div class="texture" id="texture">
+    <div class="tex" data-tex="melt"><div class="emo">🍂</div><div class="txt">更像融化</div></div>
+    <div class="tex" data-tex="mid"><div class="emo">🌗</div><div class="txt">两者都有</div></div>
+    <div class="tex" data-tex="rest"><div class="emo">📱</div><div class="txt">更像刷屏</div></div>
+  </div>
+  <textarea class="free" id="freeNote" rows="2" placeholder="心情、小事、身体感觉…什么都可以写，不写也行"></textarea>
+
+  <!-- 回忆点 -->
+  <div class="section-label">第二天早上 · 回忆补</div>
+  <div class="recall-card">
+    <div class="field">
+      <div class="field-label">夜里醒来</div>
+      <div class="chips" id="wakeChips"></div>
+    </div>
+    <div class="field">
+      <div class="time-row">
+        <div>
+          <div class="mini-label">早上醒来</div>
+          <input class="time-in" id="wokeAt" type="time">
+        </div>
+        <div>
+          <div class="mini-label">真正起床</div>
+          <input class="time-in" id="gotUp" type="time">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">白天午睡（有就填，没有空着）</div>
+      <div class="time-row">
+        <div>
+          <div class="mini-label">大约几点</div>
+          <input class="time-in" id="napAt" type="time">
+        </div>
+        <div>
+          <div class="mini-label">大约多久</div>
+          <div class="chips" id="napChips"></div>
+          <input class="time-in" id="napCustom" type="text" inputmode="text" placeholder="例如：从下午睡到晚上…" style="display:none;margin-top:10px;font-size:14px;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="saveBtn">存下今天</button>
+    <button class="btn btn-ghost" id="historyBtn">看看过去几天</button>
+  </div>
+  <div class="saved-msg" id="savedMsg"></div>
+
+  <div class="footer-note">
+    今晚不用再做一个完整的人了。<br>
+    可以松一松，软一软，听听故事，慢慢退出。
+  </div>
+</div>
+
+<!-- 历史弹层 -->
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <h2>过去几天</h2>
+    <div id="history"></div>
+    <div style="display:flex;flex-direction:column;gap:9px;margin-top:10px;">
+      <button class="btn btn-ghost" id="copyHumanBtn" style="width:100%;">复制 · 给人读（存去备忘录）</button>
+      <button class="btn btn-ghost" id="copyAiBtn" style="width:100%;">复制 · 给 AI 分析</button>
+      <div style="font-size:11px;color:var(--ink-faint);text-align:center;line-height:1.7;padding:2px 6px;">
+        攒一两周后，把「给 AI 分析」那份贴给任何 AI，<br>它就能看懂你夜晚的结构，帮你找规律。
+      </div>
+    </div>
+    <div class="modal-close" id="modalClose">关闭</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STORE = "gradual_withdrawal_log_v1";
+
+  // 当下点定义：顺着退出的轨迹
+  var TAPS = [
+    {key:"mine",   label:"今晚属于我了"},
+    {key:"first",  label:"第一个睡前行动"},
+    {key:"sleepy", label:"第一次觉得困"},
+    {key:"sleepyGone", label:"困意散了 / 又醒", repeat:true, optional:true},
+    {key:"bed",    label:"上床了"},
+    {key:"phone",  label:"放下手机",       repeat:true}
+  ];
+
+  var WAKE_OPTS = ["没怎么醒","1–2次","3次","4次或以上","记不清"];
+  var NAP_OPTS  = ["只是闭眼","10–30min","0.5–1h","1h+","2h+","3h+","自定义"];
+  var FIRST_ACTS = ["洗漱","洗澡","擦浴","身体护理"];
+
+  // ---- 状态 ----
+  var today = ymd(new Date());
+  var state = loadToday();
+
+  function ymd(d){
+    return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  }
+  // 以傍晚6点为"一天"的分界，让凌晨记录仍归到前一晚
+  function logicalDay(){
+    var d = new Date();
+    if(d.getHours() < 18){ d.setDate(d.getDate()-1); }
+    return ymd(d);
+  }
+  function nowHM(){
+    var d=new Date();
+    return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  }
+  function allData(){
+    try{ return JSON.parse(localStorage.getItem(STORE)||"{}"); }
+    catch(e){ return {}; }
+  }
+  function loadToday(){
+    var day = logicalDay();
+    today = day;
+    var all = allData();
+    return all[day] || {taps:{}, firstAct:"", firstActNote:"", others:[], texture:"", free:"", wake:"", wokeAt:"", gotUp:"", napAt:"", napLen:"", napCustom:""};
+  }
+  function persist(){
+    var all = allData();
+    all[today] = state;
+    try{ localStorage.setItem(STORE, JSON.stringify(all)); }catch(e){}
+  }
+
+  // ---- 渲染当下点 ----
+  var tapsEl = document.getElementById("taps");
+
+  // 一个可点击编辑的时间片：方块本身就是时间输入，点一下原地弹滚轮，
+  // 面积够大焦点稳得住，小时分钟一次调完，移开自动存，不弹回。
+  function timePill(value, onChange){
+    var inp=document.createElement("input");
+    inp.type="time"; inp.value=value; inp.className="time-pill";
+    inp.onclick=function(ev){ ev.stopPropagation(); };
+    inp.onchange=function(ev){ ev.stopPropagation(); if(inp.value){ onChange(inp.value); } };
+    return inp;
+  }
+
+  function renderTaps(){
+    tapsEl.innerHTML="";
+    TAPS.forEach(function(t){
+      var val = state.taps[t.key]; // 单次是字符串时间；repeat是数组
+      var has = t.repeat ? (val&&val.length) : !!val;
+      var row = document.createElement("div");
+      row.className = "tap" + (has ? " done":"");
+
+      var left = document.createElement("div");
+      var lbl = document.createElement("div");
+      lbl.className="tap-label"; lbl.textContent = t.label;
+      left.appendChild(lbl);
+      if(t.sub){ var s=document.createElement("div"); s.className="tap-sub"; s.textContent=t.sub; left.appendChild(s); }
+
+      var right = document.createElement("div"); right.className="tap-right";
+
+      if(has){
+        // 显示可编辑的时间片
+        var pillBox=document.createElement("div"); pillBox.className="pill-box";
+        if(t.repeat){
+          val.forEach(function(tm,i){
+            // 只改数据、持久化，不重绘整块（重绘会打断正在用的滚轮，造成"弹回"）
+            pillBox.appendChild(timePill(tm, function(nv){ state.taps[t.key][i]=nv; persist(); }));
+          });
+        }else{
+          pillBox.appendChild(timePill(val, function(nv){ state.taps[t.key]=nv; persist(); }));
+        }
+        right.appendChild(pillBox);
+        var x=document.createElement("button"); x.className="clear-x"; x.textContent="清";
+        x.onclick=function(ev){ ev.stopPropagation(); clearTap(t); };
+        right.appendChild(x);
+      }else{
+        var hintTime=document.createElement("div"); hintTime.className="tap-time-hint"; hintTime.textContent="点一下记此刻";
+        right.appendChild(hintTime);
+      }
+
+      row.appendChild(left); row.appendChild(right);
+      row.onclick=function(){ tapIt(t); };
+      tapsEl.appendChild(row);
+
+      // 第一个睡前行动：紧跟一排可选内容，再跟「又一个行动」区
+      if(t.key==="first"){
+        tapsEl.appendChild(buildFirstActs());
+        buildOthers(tapsEl);
+      }
+
+      if(t.repeat && has){
+        var again=document.createElement("div");
+        again.className="again";
+        again.textContent = "＋ 再记一次「"+t.label+"」";
+        again.onclick=function(){ tapIt(t); };
+        tapsEl.appendChild(again);
+      }
+    });
+  }
+
+  function buildFirstActs(){
+    var box=document.createElement("div"); box.className="firstact-box";
+    var hint=document.createElement("div"); hint.className="firstact-hint"; hint.textContent="是哪件事？（可选）";
+    box.appendChild(hint);
+    var chips=document.createElement("div"); chips.className="chips";
+    FIRST_ACTS.forEach(function(o){
+      var c=document.createElement("div"); c.className="chip small"+(state.firstAct===o?" on":"");
+      c.textContent=o;
+      c.onclick=function(ev){ ev.stopPropagation(); state.firstAct=(state.firstAct===o?"":o); persist(); renderTaps(); };
+      chips.appendChild(c);
+    });
+    box.appendChild(chips);
+    // 始终有一个可写字的小框
+    var custom=document.createElement("input");
+    custom.type="text"; custom.className="firstact-custom"; custom.placeholder="或自己写…";
+    custom.value = state.firstActNote||"";
+    custom.onclick=function(ev){ ev.stopPropagation(); };
+    custom.oninput=function(){ state.firstActNote=custom.value; persist(); };
+    box.appendChild(custom);
+    return box;
+  }
+
+  // 「又一个行动」区：平时只有一行 ＋，点一次长出一张卡（时间+自写框），可多张、可删
+  function buildOthers(host){
+    if(!Array.isArray(state.others)) state.others=[];
+    state.others.forEach(function(item,i){
+      var row=document.createElement("div"); row.className="tap done other-card";
+      var left=document.createElement("div");
+      var lbl=document.createElement("div"); lbl.className="tap-label"; lbl.textContent="又一个行动";
+      left.appendChild(lbl);
+      var right=document.createElement("div"); right.className="tap-right";
+      var pillBox=document.createElement("div"); pillBox.className="pill-box";
+      pillBox.appendChild(timePill(item.t, function(nv){ state.others[i].t=nv; persist(); }));
+      right.appendChild(pillBox);
+      var x=document.createElement("button"); x.className="clear-x"; x.textContent="删";
+      x.onclick=function(ev){ ev.stopPropagation(); state.others.splice(i,1); persist(); renderTaps(); };
+      right.appendChild(x);
+      row.appendChild(left); row.appendChild(right);
+      host.appendChild(row);
+
+      var noteBox=document.createElement("div"); noteBox.className="firstact-box";
+      var note=document.createElement("input");
+      note.type="text"; note.className="firstact-custom"; note.style.marginTop="0";
+      note.placeholder="做了什么？"; note.value=item.note||"";
+      note.oninput=function(){ state.others[i].note=note.value; persist(); };
+      noteBox.appendChild(note);
+      host.appendChild(noteBox);
+    });
+    var add=document.createElement("div"); add.className="again add-other";
+    add.textContent="＋ 又一个行动";
+    add.onclick=function(ev){ ev.stopPropagation(); state.others.push({t:nowHM(), note:""}); persist(); renderTaps(); };
+    host.appendChild(add);
+  }
+
+  function sortIfRepeat(t){
+    if(t.repeat && Array.isArray(state.taps[t.key])){
+      state.taps[t.key].sort();
+    }
+  }
+
+  function tapIt(t){
+    if(t.repeat){
+      if(!Array.isArray(state.taps[t.key])) state.taps[t.key]=[];
+      state.taps[t.key].push(nowHM());
+      sortIfRepeat(t);
+    }else{
+      state.taps[t.key]=nowHM();
+    }
+    persist(); renderTaps();
+  }
+  function clearTap(t){
+    if(t.repeat){
+      var arr=state.taps[t.key];
+      if(arr&&arr.length){ arr.pop(); if(!arr.length) delete state.taps[t.key]; }
+    }else{
+      delete state.taps[t.key];
+    }
+    persist(); renderTaps();
+  }
+
+  // ---- 质地 ----
+  var texEl=document.getElementById("texture");
+  function renderTexture(){
+    texEl.querySelectorAll(".tex").forEach(function(el){
+      var k=el.getAttribute("data-tex");
+      el.className="tex"+(state.texture===k? " on-"+ (k==="melt"?"melt":k==="mid"?"mid":"rest"):"");
+    });
+  }
+  texEl.querySelectorAll(".tex").forEach(function(el){
+    el.onclick=function(){
+      var k=el.getAttribute("data-tex");
+      state.texture = (state.texture===k)? "" : k;
+      persist(); renderTexture();
+    };
+  });
+
+  // ---- 自由笔记 ----
+  var freeEl=document.getElementById("freeNote");
+  freeEl.oninput=function(){ state.free=freeEl.value; persist(); };
+
+  // ---- 回忆：醒来次数 ----
+  var wakeEl=document.getElementById("wakeChips");
+  WAKE_OPTS.forEach(function(o){
+    var c=document.createElement("div"); c.className="chip"; c.textContent=o;
+    c.onclick=function(){ state.wake=(state.wake===o?"":o); persist(); paintChips(); };
+    wakeEl.appendChild(c);
+  });
+  var napEl=document.getElementById("napChips");
+  var napCustomEl=document.getElementById("napCustom");
+  NAP_OPTS.forEach(function(o){
+    var c=document.createElement("div"); c.className="chip"; c.textContent=o;
+    c.onclick=function(){
+      state.napLen=(state.napLen===o?"":o);
+      if(state.napLen!=="自定义"){ state.napCustom=""; }
+      persist(); paintChips();
+    };
+    napEl.appendChild(c);
+  });
+  napCustomEl.oninput=function(){ state.napCustom=napCustomEl.value; persist(); };
+  function paintChips(){
+    wakeEl.querySelectorAll(".chip").forEach(function(c){ c.classList.toggle("on", c.textContent===state.wake); });
+    napEl.querySelectorAll(".chip").forEach(function(c){ c.classList.toggle("on", c.textContent===state.napLen); });
+    if(state.napLen==="自定义"){
+      napCustomEl.style.display="block"; napCustomEl.value=state.napCustom||"";
+    }else{
+      napCustomEl.style.display="none";
+    }
+  }
+
+  // ---- 时间输入 ----
+  var wokeAt=document.getElementById("wokeAt"), gotUp=document.getElementById("gotUp"),
+      napAt=document.getElementById("napAt");
+  wokeAt.oninput=function(){ state.wokeAt=wokeAt.value; persist(); };
+  gotUp.oninput =function(){ state.gotUp=gotUp.value; persist(); };
+  napAt.oninput =function(){ state.napAt=napAt.value; persist(); };
+
+  function fillRecall(){
+    wokeAt.value=state.wokeAt||""; gotUp.value=state.gotUp||""; napAt.value=state.napAt||"";
+    freeEl.value=state.free||"";
+  }
+
+  // ---- 日期标签：显示这一夜的跨度 ----
+  function mdFromYmd(ymdStr){ var p=ymdStr.split("-"); return (parseInt(p[1],10))+"/"+(parseInt(p[2],10)); }
+  function nextMd(ymdStr){
+    var p=ymdStr.split("-"); var dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10));
+    dt.setDate(dt.getDate()+1);
+    return (dt.getMonth()+1)+"/"+dt.getDate();
+  }
+  function refreshDateLabel(){
+    // today = 进入这一夜的日期。一夜从 today 傍晚，跨到次日。
+    document.getElementById("todayLabel").textContent =
+      "这一夜 · "+mdFromYmd(today)+" 傍晚 → "+nextMd(today);
+  }
+
+  // ---- 保存提示 ----
+  var savedMsg=document.getElementById("savedMsg");
+  document.getElementById("saveBtn").onclick=function(){
+    persist();
+    savedMsg.textContent="已经收好了。今晚已经足够了。";
+    savedMsg.style.opacity="1";
+    setTimeout(function(){ savedMsg.style.opacity="0"; },2600);
+  };
+
+  // ---- 历史 ----
+  function oneLine(day,rec){
+    var p=[];
+    TAPS.forEach(function(t){
+      var v=rec.taps&&rec.taps[t.key];
+      if(v){ p.push(t.label+" "+(Array.isArray(v)?v.join("/"):v)); }
+    });
+    var fa=[rec.firstAct,rec.firstActNote].filter(Boolean).join(" ");
+    if(fa) p.push("（第一件事:"+fa+"）");
+    (rec.others||[]).forEach(function(o){
+      if(o&&o.t) p.push("又一个行动 "+o.t+(o.note?("（"+o.note+"）"):""));
+    });
+    var tex={melt:"🍂融化",mid:"🌗两者",rest:"📱刷屏"}[rec.texture]||"";
+    var tail=[];
+    if(rec.wake) tail.push("夜醒:"+rec.wake);
+    if(rec.wokeAt) tail.push("晨醒:"+rec.wokeAt);
+    if(rec.gotUp) tail.push("起床:"+rec.gotUp);
+    var napLenShow = rec.napLen==="自定义" ? (rec.napCustom||"自定义") : (rec.napLen||"");
+    if(rec.napAt||napLenShow) tail.push("午睡:"+(rec.napAt||"")+(napLenShow?("("+napLenShow+")"):""));
+    return {date:day, body:p.join("、"), tex:tex, tail:tail.join("、"), free:rec.free||""};
+  }
+  function renderHistory(){
+    var all=allData();
+    var days=Object.keys(all).sort().reverse();
+    var host=document.getElementById("history");
+    host.innerHTML="";
+    if(!days.length){ host.innerHTML='<div class="empty">还没有记录。今晚开始就好。</div>'; return; }
+    days.forEach(function(day){
+      var o=oneLine(day,all[day]);
+      var row=document.createElement("div"); row.className="hist-row";
+      var html='<span class="hist-date">'+o.date+'</span>';
+      if(o.tex) html+='　'+o.tex;
+      html+='<br>'+(o.body||'<span style="color:var(--ink-faint)">（无当下点）</span>');
+      if(o.tail) html+='<br>'+o.tail;
+      if(o.free) html+='<br><span style="color:var(--ink-faint)">“'+escapeHtml(o.free)+'”</span>';
+      row.innerHTML=html;
+      var cp=document.createElement("button"); cp.className="hist-copy"; cp.textContent="复制";
+      cp.onclick=function(){ copyText(plain(o)); cp.textContent="✓"; setTimeout(function(){cp.textContent="复制";},1200); };
+      row.appendChild(cp);
+      host.appendChild(row);
+    });
+  }
+  function plain(o){
+    var s=o.date+(o.tex?("  "+o.tex):"")+"\n";
+    if(o.body) s+=o.body+"\n";
+    if(o.tail) s+=o.tail+"\n";
+    if(o.free) s+="“"+o.free+"”\n";
+    return s.trim();
+  }
+  function escapeHtml(t){return t.replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).catch(function(){fallbackCopy(t);}); }
+    else fallbackCopy(t);
+  }
+  function fallbackCopy(t){
+    var ta=document.createElement("textarea"); ta.value=t; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta);
+  }
+
+  var modalBack=document.getElementById("modalBack");
+  document.getElementById("historyBtn").onclick=function(){ renderHistory(); modalBack.classList.add("show"); };
+  document.getElementById("modalClose").onclick=function(){ modalBack.classList.remove("show"); };
+  modalBack.onclick=function(e){ if(e.target===modalBack) modalBack.classList.remove("show"); };
+  function flash(btn){ var old=btn.textContent; btn.textContent="✓ 已复制"; setTimeout(function(){btn.textContent=old;},1400); }
+
+  document.getElementById("copyHumanBtn").onclick=function(){
+    var all=allData(); var days=Object.keys(all).sort();
+    var out=days.map(function(d){return plain(oneLine(d,all[d]));}).join("\n\n");
+    copyText(out||"（还没有记录）");
+    flash(this);
+  };
+
+  // 给 AI 分析：结构化、带前言，字段名明确
+  function aiExport(){
+    var all=allData(); var days=Object.keys(all).sort();
+    if(!days.length) return "（还没有记录）";
+
+    var tapLabel={mine:"今晚属于我了",first:"第一个睡前行动",
+      sleepy:"第一次觉得困",sleepyGone:"困意散了/又醒",bed:"上床",phone:"放下手机"};
+    var texLabel={melt:"融化（温柔退出）",mid:"两者都有",rest:"刷屏（偏自责）"};
+
+    var head =
+      "【夜间记录 · 用于分析】\n"+
+      "这是一个人为了理解自己睡前节律而做的记录。背景概念：ta 把入睡看作「逐渐退出」——"+
+      "从清醒到睡眠之间有许多中间门槛，而不是一个开关。目标不是缩短入睡时间，而是看清这段过渡的「结构」和「质地」。\n"+
+      "· 「日期」指进入这一夜的那天傍晚；一夜横跨午夜到次日，凌晨记的点仍归在这一夜（以傍晚6点为分界）。所以同一条里的时间若从大变小（如 23:40 → 01:10），是跨了午夜，属正常。\n"+
+      "· 当下点：睡前实时记下的时间点，按退出轨迹排列。「困意散了/又醒」「放下手机」可能有多个时间（放下又拿起又放下等）。\n"+
+      "· 「第一个睡前行动是」：当晚是从哪件事开始收尾的（洗漱/洗澡等）。其后可有若干「又一个行动」，各带自己的时间和一句说明，记录后续依次做的事。\n"+
+      "· 质地：当晚整体更接近「融化」（温柔退出）还是「刷屏」（卡在自责式刷手机）。\n"+
+      "· 回忆点：第二天早上凭印象补的，可能模糊。注意：ta 每晚必起夜，这是常态而非异常，不要当成病征。\n"+
+      "· 缺项是正常的，空着就是「没记/记不清」，不代表 0。\n"+
+      "请在分析时关注：退出过程的长度与质地、各门槛之间的间隔、以及它们和夜醒次数、晨起时间、午睡时长之间可能的关系。\n"+
+      "————————————————\n";
+
+    var body = days.map(function(day){
+      var rec=all[day];
+      var lines=["日期: "+day];
+      // 当下点
+      Object.keys(tapLabel).forEach(function(k){
+        var v=rec.taps&&rec.taps[k];
+        if(v){ lines.push("  "+tapLabel[k]+": "+(Array.isArray(v)?v.join(", "):v)); }
+        if(k==="first"){
+          var fa=[rec.firstAct,rec.firstActNote].filter(Boolean).join(" ");
+          if(fa) lines.push("  第一个睡前行动是: "+fa);
+          (rec.others||[]).forEach(function(o){
+            if(o&&o.t) lines.push("  又一个行动: "+o.t+(o.note?("（"+o.note+"）"):""));
+          });
+        }
+      });
+      // 质地
+      if(rec.texture) lines.push("  质地: "+(texLabel[rec.texture]||rec.texture));
+      // 回忆点
+      if(rec.wake)   lines.push("  夜里醒来: "+rec.wake);
+      if(rec.wokeAt) lines.push("  早上醒来: "+rec.wokeAt);
+      if(rec.gotUp)  lines.push("  真正起床: "+rec.gotUp);
+      var napLenShow = rec.napLen==="自定义" ? (rec.napCustom||"自定义") : (rec.napLen||"");
+      if(rec.napAt||napLenShow){
+        lines.push("  白天午睡: "+(rec.napAt?("约"+rec.napAt+"开始"):"")+(napLenShow?("，时长 "+napLenShow):""));
+      }
+      if(rec.free)   lines.push("  备注: "+rec.free);
+      return lines.join("\n");
+    }).join("\n\n");
+
+    return head+"\n"+body;
+  }
+
+  document.getElementById("copyAiBtn").onclick=function(){
+    copyText(aiExport());
+    flash(this);
+  };
+
+  // ---- 初始化 ----
+  state = loadToday();
+  renderTaps(); renderTexture(); paintChips(); fillRecall(); refreshDateLabel();
+
+  // 回到前台时，若已跨到新的一夜，刷新
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden){
+      var ld=logicalDay();
+      if(ld!==today){ state=loadToday(); renderTaps(); renderTexture(); paintChips(); fillRecall(); refreshDateLabel(); }
+    }
+  });
+})();
+</script>
+</body>
+</html>
