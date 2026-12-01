@@ -576,17 +576,36 @@
   };
 
   // ---- 历史 ----
+  // 把 HH:MM 换成排序键：傍晚6点为界，凌晨的点排在夜晚之后（跨午夜）
+  function timeKey(hm){
+    var p=(hm||"").split(":"); if(p.length<2) return 999999;
+    var mins=parseInt(p[0],10)*60+parseInt(p[1],10);
+    return (parseInt(p[0],10)>=18) ? mins : mins+1440;
+  }
   function oneLine(day,rec){
-    var p=[];
+    // 收集所有带时间的当下点，按时间排序
+    var items=[];
     TAPS.forEach(function(t){
       var v=rec.taps&&rec.taps[t.key];
-      if(v){ p.push(t.label+" "+(Array.isArray(v)?v.join("/"):v)); }
+      if(!v) return;
+      if(Array.isArray(v)){
+        v.forEach(function(tm){ items.push({t:tm, text:t.label+" "+tm}); });
+      }else{
+        var txt=t.label+" "+v;
+        // 第一个睡前行动，带上内容
+        if(t.key==="first"){
+          var fa=[rec.firstAct,rec.firstActNote].filter(Boolean).join(" ");
+          if(fa) txt+="（"+fa+"）";
+        }
+        items.push({t:v, text:txt});
+      }
     });
-    var fa=[rec.firstAct,rec.firstActNote].filter(Boolean).join(" ");
-    if(fa) p.push("（第一件事:"+fa+"）");
     (rec.others||[]).forEach(function(o){
-      if(o&&o.t) p.push("又一个行动 "+o.t+(o.note?("（"+o.note+"）"):""));
+      if(o&&o.t) items.push({t:o.t, text:"又一个行动 "+o.t+(o.note?("（"+o.note+"）"):"")});
     });
+    items.sort(function(a,b){ return timeKey(a.t)-timeKey(b.t); });
+    var bodyLines=items.map(function(x){ return x.text; });
+
     var tex={melt:"🍂融化",mid:"🌗两者",rest:"📱刷屏"}[rec.texture]||"";
     var tail=[];
     if(rec.wake) tail.push("夜醒:"+rec.wake);
@@ -594,7 +613,7 @@
     if(rec.gotUp) tail.push("起床:"+rec.gotUp);
     var napLenShow = rec.napLen==="自定义" ? (rec.napCustom||"自定义") : (rec.napLen||"");
     if(rec.napAt||napLenShow) tail.push("午睡:"+(rec.napAt||"")+(napLenShow?("("+napLenShow+")"):""));
-    return {date:day, body:p.join("、"), tex:tex, tail:tail.join("、"), free:rec.free||""};
+    return {date:day, bodyLines:bodyLines, tex:tex, tail:tail, free:rec.free||""};
   }
   function renderHistory(){
     var all=allData();
@@ -607,8 +626,8 @@
       var row=document.createElement("div"); row.className="hist-row";
       var html='<span class="hist-date">'+o.date+'</span>';
       if(o.tex) html+='　'+o.tex;
-      html+='<br>'+(o.body||'<span style="color:var(--ink-faint)">（无当下点）</span>');
-      if(o.tail) html+='<br>'+o.tail;
+      html+='<br>'+((o.bodyLines&&o.bodyLines.length)? o.bodyLines.map(escapeHtml).join('<br>') : '<span style="color:var(--ink-faint)">（无当下点）</span>');
+      if(o.tail && o.tail.length) html+='<br>'+o.tail.map(escapeHtml).join('<br>');
       if(o.free) html+='<br><span style="color:var(--ink-faint)">“'+escapeHtml(o.free)+'”</span>';
       row.innerHTML=html;
       var cp=document.createElement("button"); cp.className="hist-copy"; cp.textContent="复制";
@@ -619,8 +638,8 @@
   }
   function plain(o){
     var s=o.date+(o.tex?("  "+o.tex):"")+"\n";
-    if(o.body) s+=o.body+"\n";
-    if(o.tail) s+=o.tail+"\n";
+    if(o.bodyLines && o.bodyLines.length) s+=o.bodyLines.join("\n")+"\n";
+    if(o.tail && o.tail.length) s+=o.tail.join("\n")+"\n";
     if(o.free) s+="“"+o.free+"”\n";
     return s.trim();
   }
